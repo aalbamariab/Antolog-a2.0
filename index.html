@@ -1,0 +1,3348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Antología — Mi Librero Personal</title>
+  <!-- jsPDF for real downloadable PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================= */
+    :root {
+      --bg-cream: #FAF8F5;
+      --bg-paper: #FFFDF9;
+      --ink: #2E2A27;
+      --muted: #766F67;
+      --line: #E8E0D5;
+      --accent-dark: #2E2A27;
+      --danger: #B4434A;
+      --danger-bg: #FBECEE;
+      --sage: #DCE8DF;
+      --rose: #F2DCE1;
+      --lavender: #E5DEF2;
+      --sky: #DCE7F2;
+      --peach: #F5E3D3;
+      --sand: #F3ECE1;
+      --shadow-soft: 0 8px 26px -10px rgba(46, 42, 39, 0.10);
+      --shadow-book: 0 14px 30px -12px rgba(46, 42, 39, 0.16), 0 3px 8px -2px rgba(46, 42, 39, 0.06);
+      --shadow-page: 0 16px 40px -18px rgba(46, 42, 39, 0.14), 0 2px 10px rgba(46, 42, 39, 0.04);
+      --shadow-drag: 0 14px 32px -6px rgba(46, 42, 39, 0.22);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-serif: Georgia, 'Times New Roman', Times, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Strict no-zoom fixed viewport & zero horizontal scroll */
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior-x: none;
+    }
+
+    /* Force 16px on all form controls to prevent iOS/Android auto-zoom */
+    input, textarea, select {
+      font-family: inherit;
+      font-size: 16px !important;
+      line-height: 1.5 !important;
+      color: var(--ink);
+      max-width: 100%;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       VIEWS & GENEROUS SAFE-AREA HEADERS (NEVER CLIPPED)
+       ========================================================================= */
+    .view {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 248, 245, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding-top: max(18px, env(safe-area-inset-top, 18px));
+      padding-bottom: 14px;
+      overflow: visible;
+      width: 100%;
+    }
+
+    .app-header.editor-header {
+      background: rgba(255, 253, 249, 0.98);
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 14px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      overflow: visible;
+    }
+
+    .header-inner.narrow {
+      max-width: 780px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: visible;
+    }
+
+    .brand-emoji-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--rose);
+      border: 1px solid rgba(46, 42, 39, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 21px;
+      line-height: 1;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .brand-emoji-btn:active {
+      transform: scale(0.93);
+    }
+
+    .brand-emoji-btn:hover {
+      background: #ECD0D7;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      overflow: visible;
+    }
+
+    .brand-title-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      padding: 2px 4px;
+      margin-left: -4px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .brand-title-btn:hover {
+      background: rgba(46, 42, 39, 0.05);
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-pencil-icon {
+      color: var(--muted);
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--muted);
+      margin: 0;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent-dark);
+      color: #FAF8F5;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .btn-primary:hover {
+      background: #403A36;
+    }
+
+    .btn-outline {
+      background: var(--bg-paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .btn-outline:hover {
+      background: #F4EFE6;
+    }
+
+    .btn-pastel {
+      background: var(--lavender);
+      color: var(--ink);
+      border: 1px solid rgba(46, 42, 39, 0.08);
+    }
+
+    .btn-pastel:hover {
+      background: #DBD2EC;
+    }
+
+    .btn-sage {
+      background: var(--sage);
+      color: var(--ink);
+      border: 1px solid rgba(46, 42, 39, 0.08);
+    }
+
+    .btn-sage:hover {
+      background: #CDE0D1;
+    }
+
+    .btn-ghost {
+      color: var(--muted);
+      padding: 7px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .btn-ghost:hover {
+      color: var(--ink);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      background: transparent;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-bg);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 400px) {
+      .btn {
+        padding: 8px 11px;
+        font-size: 12.5px;
+      }
+      .header-inner {
+        padding: 0 12px;
+      }
+      .brand-title {
+        font-size: 18px;
+      }
+    }
+
+    /* Main Containers */
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+      flex: 1;
+    }
+
+    .container.narrow {
+      max-width: 780px;
+    }
+
+    /* =========================================================================
+       SHELF VIEW
+       ========================================================================= */
+    .shelf-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .page-heading {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .obra-counter {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .shelf-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 240px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: #9C9286;
+    }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .books-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .books-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .book-card {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .book-cover {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 6px 14px 14px 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-book);
+      border: 1px solid rgba(46, 42, 39, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 14px 16px 20px;
+      transition: transform 0.2s ease;
+    }
+
+    .book-cover::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 11px;
+      background: linear-gradient(90deg, rgba(46,42,39,0.14) 0%, rgba(255,255,255,0.3) 50%, rgba(46,42,39,0.03) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .book-card:active .book-cover {
+      transform: scale(0.98);
+    }
+
+    .book-cover-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+
+    .book-cover-overlay {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .book-cover-overlay.has-img {
+      background: rgba(255, 253, 249, 0.88);
+      padding: 10px;
+      border-radius: 8px;
+      height: auto;
+      margin-top: auto;
+    }
+
+    .cover-badge {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-weight: 600;
+      color: rgba(46, 42, 39, 0.65);
+    }
+
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+      margin: 6px 0 4px;
+      word-break: break-word;
+    }
+
+    .cover-subtitle {
+      font-size: 11px;
+      color: rgba(46, 42, 39, 0.72);
+      font-style: italic;
+      line-height: 1.3;
+    }
+
+    .book-meta {
+      padding: 10px 2px 0;
+    }
+
+    .book-meta-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .book-meta-count {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--bg-paper);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state h3 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      margin: 0 0 6px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    /* =========================================================================
+       BOOK INDEX VIEW & DRAG-AND-DROP REORDERING
+       ========================================================================= */
+    .book-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .book-hero {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+    }
+
+    .book-hero-cover {
+      width: 136px;
+      flex-shrink: 0;
+    }
+
+    .book-hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .book-hero-type {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .book-hero-title {
+      font-family: var(--font-serif);
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 5px 0;
+    }
+
+    .book-hero-author {
+      font-size: 14px;
+      color: var(--muted);
+      font-style: italic;
+      margin: 0 0 12px;
+    }
+
+    .book-hero-intro {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: #46403B;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      white-space: pre-line;
+      margin: 0;
+    }
+
+    .book-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+      margin-bottom: 6px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .drag-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-style: italic;
+    }
+
+    .writings-list {
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+    }
+
+    .writing-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      background: var(--bg-paper);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+
+    .writing-row:last-child {
+      border-bottom: none;
+    }
+
+    .writing-row:hover {
+      background: #F6F1E9;
+    }
+
+    .writing-row.dragging {
+      background: #F5EFE4 !important;
+      box-shadow: var(--shadow-drag);
+      border-radius: 14px;
+      border: 1px solid #C9B9A6;
+      z-index: 50;
+      opacity: 0.96;
+      transition: none !important;
+      pointer-events: none;
+    }
+
+    .writing-row.drag-placeholder {
+      background: #EFE9DD !important;
+      border: 1px dashed #B9AA96;
+      border-radius: 12px;
+      opacity: 0.45;
+    }
+
+    .drag-handle {
+      color: #ABA196;
+      font-size: 16px;
+      line-height: 1;
+      padding: 6px 4px;
+      flex-shrink: 0;
+      cursor: grab;
+      letter-spacing: -1px;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--ink);
+    }
+
+    .writing-row-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .writing-row-top {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .writing-row-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .writing-num {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 20px;
+      flex-shrink: 0;
+    }
+
+    .writing-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .writing-date {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .writing-quote-preview {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 13px;
+      color: #6E655D;
+      padding-left: 28px;
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================================================
+       TIMELINE VIEW
+       ========================================================================= */
+    .timeline-year-group {
+      margin-bottom: 28px;
+    }
+
+    .timeline-year-badge {
+      display: inline-block;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--sky);
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(46, 42, 39, 0.08);
+    }
+
+    .timeline-items {
+      border-left: 2px solid var(--line);
+      margin-left: 12px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline-card {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .timeline-card::before {
+      content: '';
+      position: absolute;
+      left: -25px;
+      top: 20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--ink);
+      border: 2px solid var(--bg-cream);
+    }
+
+    .timeline-card:hover {
+      background: #F6F1E9;
+      transform: translateX(2px);
+    }
+
+    .timeline-card-meta {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .timeline-card-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .timeline-card-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 13px;
+      color: #6B625A;
+      margin: 6px 0 0;
+      line-height: 1.45;
+    }
+
+    /* =========================================================================
+       PURE READING MODE (SINGLE PIECE & FULL BOOK)
+       ========================================================================= */
+    .reading-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 14px 32px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 16px;
+    }
+
+    .reading-sheet {
+      width: 100%;
+      min-height: 62vh;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-page);
+      padding: 28px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      user-select: text;
+    }
+
+    @media (min-width: 640px) {
+      .reading-sheet {
+        padding: 40px 48px 32px;
+      }
+    }
+
+    .reading-eyebrow {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .reading-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .reading-exergo {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #544D46;
+      background: #F7F2EA;
+      border-left: 3px solid #C9B9A6;
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      margin: 0 0 18px;
+    }
+
+    .reading-body {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.78;
+      color: #2C2825;
+      flex: 1;
+    }
+
+    .reading-stanza {
+      white-space: pre-line;
+      margin: 0 0 1.05em;
+    }
+
+    .reading-stanza:last-child {
+      margin-bottom: 0;
+    }
+
+    .reading-cover-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 46vh;
+      padding: 18px 10px;
+    }
+
+    .reading-cover-img {
+      max-width: 170px;
+      max-height: 220px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-soft);
+      object-fit: cover;
+    }
+
+    .reading-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .page-nav {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .page-indicator {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-enter {
+      animation: fadeSlide 0.2s ease-out;
+    }
+
+    /* =========================================================================
+       DEDICATED EDITORS (BOOK & WRITING)
+       ========================================================================= */
+    .editor-view {
+      background: var(--bg-paper);
+    }
+
+    .editor-form {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 16px 45vh;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-cream);
+      border: 1px solid var(--line);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      background: #FFFFFF;
+      border-color: #8C8276;
+    }
+
+    .field-input.serif, .field-textarea.serif {
+      font-family: var(--font-serif);
+    }
+
+    .field-textarea {
+      min-height: 240px;
+      resize: none;
+      overflow-y: hidden;
+      line-height: 1.75 !important;
+    }
+
+    .color-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .color-swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 2px solid rgba(46, 42, 39, 0.14);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .color-swatch.selected {
+      border-color: var(--ink);
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px #FAF8F5 inset;
+    }
+
+    .cover-upload-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .cover-preview {
+      width: 96px;
+      height: 128px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-soft);
+      margin-top: 8px;
+    }
+
+    /* =========================================================================
+       MODALS (ABOUT AUTHOR + PHOTO, RENAME, BACKUP, CONFIRM) & TOAST
+       ========================================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(46, 42, 39, 0.34);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-paper);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-card h4 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .author-photo-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .author-photo-circle {
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: var(--rose);
+      border: 2px solid var(--line);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      line-height: 1;
+    }
+
+    .author-photo-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .author-photo-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .modal-bio-text {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      line-height: 1.7;
+      color: #3B3530;
+      white-space: pre-line;
+      background: var(--bg-cream);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 0 0 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .backup-divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 18px 0 14px;
+    }
+
+    .backup-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .backup-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0 0 14px;
+    }
+
+    .backup-actions-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .backup-actions-col .btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 13.5px;
+    }
+
+    .cloud-note {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: var(--sky);
+      border: 1px solid rgba(46, 42, 39, 0.08);
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #3E4A56;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 80;
+      background: var(--ink);
+      color: #FAF8F5;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== VIEW 1: SHELF ===================== -->
+  <div id="view-shelf" class="view">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <button type="button" id="btn-about-author" class="brand-emoji-btn" title="Sobre la autora" aria-label="Sobre la autora">📖</button>
+          <div class="brand-text">
+            <button type="button" id="btn-rename-author" class="brand-title-btn" title="Toca para cambiar el nombre">
+              <span id="header-author-name" class="brand-title">Antología</span>
+              <svg class="edit-pencil-icon" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+              </svg>
+            </button>
+            <p class="brand-sub">Archivo personal de escritos</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="btn-new-book" class="btn btn-primary">+ Nuevo libro</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="shelf-top">
+        <div>
+          <h2 class="page-heading">Tu librero</h2>
+          <p id="obra-counter" class="obra-counter"></p>
+        </div>
+        <input id="shelf-search" class="search-input" type="search" enterkeyhint="search" placeholder="Buscar libro..." />
+      </div>
+
+      <div class="shelf-tools">
+        <button type="button" id="btn-surprise" class="btn btn-pastel">
+          <span aria-hidden="true">✦</span> Sorpréndeme
+        </button>
+        <button type="button" id="btn-timeline" class="btn btn-sage">
+          <span aria-hidden="true">◷</span> Línea de tiempo
+        </button>
+        <button type="button" id="btn-backup" class="btn btn-outline">
+          <span aria-hidden="true">⇄</span> Respaldo
+        </button>
+      </div>
+
+      <div id="books-grid" class="books-grid"></div>
+
+      <div id="shelf-empty" class="empty-state hidden">
+        <h3>No hay libros que coincidan</h3>
+        <p>Prueba otra búsqueda o crea un nuevo libro para empezar tu archivo.</p>
+        <button type="button" id="btn-new-book-empty" class="btn btn-primary">+ Crear mi primer libro</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== VIEW 2: TIMELINE ===================== -->
+  <div id="view-timeline" class="view hidden">
+    <header class="app-header">
+      <div class="header-inner narrow">
+        <button type="button" class="btn btn-ghost" onclick="showShelf()">← Estantería</button>
+        <h2 style="font-family: var(--font-serif); font-size: 18px; font-weight: 600; margin: 0;">Línea de tiempo</h2>
+        <div style="width: 60px;"></div>
+      </div>
+    </header>
+
+    <main class="container narrow">
+      <div id="timeline-content"></div>
+    </main>
+  </div>
+
+  <!-- ===================== VIEW 3: BOOK INDEX ===================== -->
+  <div id="view-book" class="view hidden">
+    <header class="app-header">
+      <div class="header-inner narrow">
+        <button type="button" class="btn btn-ghost" onclick="showShelf()">← Estantería</button>
+        <div class="header-actions">
+          <button type="button" class="btn btn-outline" onclick="openBookEditor(state.currentBookId)">Editar libro</button>
+          <button type="button" class="btn btn-primary" onclick="openWritingEditor(null)">+ Añadir escrito</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container narrow">
+      <div id="book-hero" class="book-hero"></div>
+
+      <div class="book-actions-bar">
+        <button type="button" id="btn-read-full-book" class="btn btn-pastel" onclick="openFullBookReading(state.currentBookId)">
+          Leer libro completo
+        </button>
+        <button type="button" class="btn btn-outline" onclick="downloadBookPDF(state.currentBookId)">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          Descargar PDF
+        </button>
+      </div>
+
+      <div class="section-header">
+        <h3 class="section-label">Índice de escritos</h3>
+        <span id="book-writing-count" class="section-label" style="font-weight: 500;"></span>
+      </div>
+      <p id="drag-hint" class="drag-hint">Mantén presionado un escrito o arrastra ⋮⋮ para reorganizar el orden.</p>
+
+      <div id="writings-list" class="writings-list"></div>
+
+      <div id="writings-empty" class="empty-state hidden">
+        <h3>Este libro aún no tiene escritos</h3>
+        <p>Transcribe un poema o texto ya escrito para leerlo en páginas limpias.</p>
+        <button type="button" class="btn btn-primary" onclick="openWritingEditor(null)">+ Añadir primer escrito</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== VIEW 4: PURE READING MODE ===================== -->
+  <div id="view-read" class="view hidden">
+    <header class="app-header">
+      <div class="header-inner narrow">
+        <button type="button" class="btn btn-ghost" onclick="openBook(state.currentBookId)">← Índice</button>
+        <span id="read-header-book" style="font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%;"></span>
+        <div class="header-actions">
+          <button type="button" class="btn-icon" onclick="downloadBookPDF(state.currentBookId)" title="Descargar PDF del libro" aria-label="Descargar PDF">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+          </button>
+          <button type="button" id="btn-read-edit" class="btn btn-outline" onclick="editFromReading()">Editar</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="reading-main">
+      <article id="reading-sheet" class="reading-sheet" aria-live="polite">
+        <div id="read-sheet-content"></div>
+        <div class="reading-footer">
+          <span id="read-footer-book"></span>
+          <span id="read-footer-page"></span>
+        </div>
+      </article>
+
+      <nav class="page-nav" aria-label="Navegación de páginas">
+        <button type="button" id="btn-prev-page" class="btn btn-outline" onclick="changePage(-1)">« Anterior</button>
+        <span id="page-indicator" class="page-indicator">Página 1 de 1</span>
+        <button type="button" id="btn-next-page" class="btn btn-outline" onclick="changePage(1)">Siguiente »</button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- ===================== VIEW 5: BOOK EDITOR ===================== -->
+  <div id="view-edit-book" class="view editor-view hidden">
+    <header class="app-header editor-header">
+      <div class="header-inner narrow">
+        <button type="button" class="btn btn-ghost" onclick="cancelBookEdit()">← Cancelar</button>
+        <div class="header-actions">
+          <button type="button" id="btn-delete-book" class="btn btn-danger hidden" onclick="confirmDeleteBook()">Eliminar</button>
+          <button type="button" class="btn btn-primary" onclick="saveBook()">Guardar libro</button>
+        </div>
+      </div>
+    </header>
+
+    <form id="book-form" class="editor-form" onsubmit="event.preventDefault(); saveBook();">
+      <div class="field-group">
+        <label class="field-label" for="edit-b-title">Título del libro *</label>
+        <input id="edit-b-title" class="field-input serif" type="text" enterkeyhint="next" required placeholder="Ej. Hojas de otoño" />
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="edit-b-author">Autor / Firma</label>
+          <input id="edit-b-author" class="field-input" type="text" enterkeyhint="next" placeholder="Tu nombre o seudónimo" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-b-subtitle">Subtítulo / Periodo</label>
+          <input id="edit-b-subtitle" class="field-input" type="text" enterkeyhint="next" placeholder="Ej. Poemas libres 2022–2026" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="edit-b-type">Tipo de organización</label>
+        <select id="edit-b-type" class="field-select">
+          <option value="free">Poemas libres</option>
+          <option value="sequence">Secuencia ordenada</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Color pastel de portada</span>
+        <div id="book-color-picker" class="color-picker"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Imagen de portada (se guarda de forma permanente)</span>
+        <div class="cover-upload-row">
+          <button type="button" class="btn btn-outline" onclick="triggerCoverUpload()">Subir / cambiar imagen</button>
+          <button type="button" id="btn-clear-cover" class="btn btn-danger hidden" onclick="clearCoverImage()">Quitar imagen</button>
+          <input id="edit-b-cover-file" type="file" accept="image/*" class="hidden" onchange="handleCoverUpload(event)" />
+        </div>
+        <img id="cover-preview-img" class="cover-preview hidden" alt="Vista previa de portada" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="edit-b-intro">Introducción / Prólogo</label>
+        <textarea id="edit-b-intro" class="field-textarea serif" style="min-height: 140px;" placeholder="Una breve nota introductoria o dedicatoria para este libro..."></textarea>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== VIEW 6: WRITING EDITOR (SIMPLIFIED) ===================== -->
+  <div id="view-edit-writing" class="view editor-view hidden">
+    <header class="app-header editor-header">
+      <div class="header-inner narrow">
+        <button type="button" class="btn btn-ghost" onclick="cancelWritingEdit()">← Cancelar</button>
+        <div class="header-actions">
+          <button type="button" id="btn-delete-writing" class="btn btn-danger hidden" onclick="confirmDeleteWriting()">Eliminar</button>
+          <button type="button" class="btn btn-primary" onclick="saveWriting()">Guardar y leer</button>
+        </div>
+      </div>
+    </header>
+
+    <form id="writing-form" class="editor-form" onsubmit="event.preventDefault(); saveWriting();">
+      <div class="field-group">
+        <label class="field-label" for="edit-w-title">Título del escrito *</label>
+        <input id="edit-w-title" class="field-input serif" type="text" enterkeyhint="next" required placeholder="Ej. La tarde en que llovió" />
+      </div>
+
+      <!-- Month & Year Selector (NO days, NO order box, NO tags) -->
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="edit-w-month">Mes</label>
+          <select id="edit-w-month" class="field-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-w-year">Año</label>
+          <select id="edit-w-year" class="field-select"></select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="edit-w-quote">Frase o verso destacado — Exergo (opcional)</label>
+        <input id="edit-w-quote" class="field-input serif" type="text" enterkeyhint="next" placeholder="Ej. «A veces el silencio también sabe responder.»" />
+      </div>
+
+      <div class="field-group">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <label class="field-label" for="edit-w-body">Texto completo *</label>
+          <span style="font-size: 11px; color: var(--muted);">Se expande solo al escribir</span>
+        </div>
+        <textarea id="edit-w-body" class="field-textarea serif" placeholder="Pega o transcribe aquí tu escrito. Se conservarán tus saltos de línea y estrofas..."></textarea>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== MODAL: SOBRE LA AUTORA + FOTO ===================== -->
+  <div id="about-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <h4 id="about-modal-title">📖 Sobre la autora</h4>
+        <button type="button" class="btn-icon" onclick="closeAboutModal()" aria-label="Cerrar">✕</button>
+      </div>
+
+      <!-- Author Photo Section (Always persistent in localStorage) -->
+      <div class="author-photo-section">
+        <div id="author-photo-preview" class="author-photo-circle">📖</div>
+        <div class="author-photo-btns">
+          <button type="button" id="btn-upload-author-photo" class="btn btn-outline" onclick="triggerAuthorPhotoUpload()">Subir foto</button>
+          <button type="button" id="btn-remove-author-photo" class="btn btn-danger hidden" onclick="removeAuthorPhoto()">Quitar foto</button>
+          <input id="author-photo-input" type="file" accept="image/*" class="hidden" onchange="handleAuthorPhotoUpload(event)" />
+        </div>
+      </div>
+
+      <div id="about-read-mode">
+        <p id="about-author-heading" style="font-family: var(--font-serif); font-size: 17px; font-weight: 600; text-align: center; margin: 0 0 10px;"></p>
+        <div id="about-bio-display" class="modal-bio-text"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeAboutModal()">Cerrar</button>
+          <button type="button" class="btn btn-primary" onclick="enterAboutEditMode()">Editar reseña</button>
+        </div>
+
+        <hr class="backup-divider" />
+        <h5 class="backup-section-title">Respaldo y restauración</h5>
+        <p class="backup-desc">Guarda una copia completa (incluyendo tu foto y portadas) en un archivo JSON para restaurarla cuando lo necesites.</p>
+        <div class="backup-actions-col">
+          <button type="button" class="btn btn-pastel" onclick="exportBackupJSON()">Exportar respaldo (.json)</button>
+          <button type="button" class="btn btn-outline" onclick="triggerImportBackup()">Restaurar respaldo (.json)</button>
+        </div>
+      </div>
+
+      <div id="about-edit-mode" class="hidden">
+        <div class="field-group" style="margin-bottom: 12px;">
+          <label class="field-label" for="about-name-input">Nombre de la autora / título</label>
+          <input id="about-name-input" class="field-input serif" type="text" enterkeyhint="next" placeholder="Ej. Sofía Valdivia" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="about-bio-input">Tu reseña</label>
+          <textarea id="about-bio-input" class="field-textarea serif" style="min-height: 140px; overflow-y: auto;" placeholder="Escribe una breve biografía o dedicatoria sobre ti..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="cancelAboutEditMode()">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveAboutAuthor()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: RENAME AUTHOR TITLE ===================== -->
+  <div id="rename-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+    <div class="modal-card" style="max-width: 360px;">
+      <h4 id="rename-modal-title" style="margin-bottom: 6px;">Nombre de tu librero</h4>
+      <p style="font-size: 13px; color: var(--muted); margin: 0 0 14px;">Puedes colocar tu nombre como autora o el título de tu antología.</p>
+      <input id="rename-input" class="field-input serif" type="text" enterkeyhint="done" placeholder="Ej. Escritos de Lucía" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeRenameModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="saveRenamedAuthor()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: RESPALDO JSON ===================== -->
+  <div id="backup-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="modal-card" style="max-width: 390px;">
+      <div class="modal-card-header">
+        <h4 id="backup-modal-title">Respaldo de tu obra</h4>
+        <button type="button" class="btn-icon" onclick="closeBackupModal()" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="backup-desc">Descarga un archivo <strong>.json</strong> con todos tus libros, escritos, portadas, tu foto y tu perfil de autora. Si eliminas el acceso directo o borras el navegador, podrás restaurar todo en segundos.</p>
+      <div class="backup-actions-col">
+        <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">Exportar respaldo (.json)</button>
+        <button type="button" class="btn btn-outline" onclick="triggerImportBackup()">Restaurar respaldo (.json)</button>
+      </div>
+      <div class="cloud-note">
+        <strong>Próximamente · Nube Supabase:</strong> Podrás conectar tu cuenta (Auth + Postgres) para sincronizar tu antología entre iPhone, tablet y PC conservando tu copia local.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeBackupModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON backup restore -->
+  <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleBackupFileSelect(event)" />
+
+  <!-- ===================== MODAL: CONFIRM ===================== -->
+  <div id="confirm-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 360px;">
+      <h4 id="confirm-title" style="margin-bottom: 8px;">¿Confirmar?</h4>
+      <p id="confirm-desc" style="font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 18px;"></p>
+      <div class="modal-actions" style="margin-top: 0;">
+        <button type="button" class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
+        <button type="button" id="confirm-ok" class="btn" style="background: var(--danger); color: #fff;">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    const STORAGE_KEY = 'antologia_v2_data';
+    const PROFILE_KEY = 'antologia_author_profile';
+
+    const MONTHS = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    const PALETTES = [
+      { id: 'sage',     bg: '#DCE8DF', accent: '#9ABDA4', rgb: [220, 232, 223], accentRgb: [154, 189, 164], label: 'Verde salvia' },
+      { id: 'rose',     bg: '#F2DCE1', accent: '#D8A2AC', rgb: [242, 220, 225], accentRgb: [216, 162, 172], label: 'Rosa empolvado' },
+      { id: 'lavender', bg: '#E5DEF2', accent: '#B4A4D4', rgb: [229, 222, 242], accentRgb: [180, 164, 212], label: 'Lavanda' },
+      { id: 'sky',      bg: '#DCE7F2', accent: '#97B9D6', rgb: [220, 231, 242], accentRgb: [151, 185, 214], label: 'Cielo suave' },
+      { id: 'peach',    bg: '#F5E3D3', accent: '#D9AE8E', rgb: [245, 227, 211], accentRgb: [217, 174, 142], label: 'Durazno' },
+      { id: 'sand',     bg: '#F3ECE1', accent: '#C6B69F', rgb: [243, 236, 225], accentRgb: [198, 182, 159], label: 'Arena' }
+    ];
+
+    const DEFAULT_PROFILE = {
+      name: 'Antología',
+      bio: 'Este es mi archivo personal de escritos. Aquí guardo poemas libres, fragmentos y textos terminados para volver a leerlos con calma y preservar su memoria en páginas limpias.',
+      photo: ''
+    };
+
+    const SAMPLE_BOOKS = [
+      {
+        id: 'book-sample-1',
+        title: 'Cuaderno de Lluvia',
+        author: 'Edición personal',
+        subtitle: 'Poemas libres 2024–2026',
+        type: 'free',
+        color: 'sage',
+        coverImage: '',
+        intro: 'Una pequeña colección de poemas escritos en tardes tranquilas, guardados aquí para volver a leerlos sin prisa y recordar el ritmo sereno de cada estación.',
+        writings: [
+          {
+            id: 'w-sample-1',
+            title: 'Ventana abierta',
+            month: 'Octubre',
+            year: 2025,
+            date: 'Octubre 2025',
+            order: 1,
+            quote: 'A veces el mundo se acomoda solo si dejamos de empujarlo con la prisa.',
+            body: 'Hoy la lluvia cayó sin apuro,\ncomo si quisiera lavar los ruidos\nque se quedaron pegados en la acera.\n\nPreparé una taza tibia de té\ny dejé la ventana entreabierta\npara que entrara el olor a tierra húmeda.\n\nNo hacía falta escribir nada urgente,\nsolo recordar lo sencillo que es estar presente\ncuando el reloj decide guardar silencio.\n\nA veces el mundo se acomoda solo\nsi dejamos de empujarlo con la prisa,\ny bastan unas gotas contra el vidrio\npara entender que vamos a buen paso.\n\nGuardé la libreta cerca de la lámpara\ny escuché el agua correr por el techo,\npensando en todos los días pequeños\nque también merecen llamarse hogar.'
+          },
+          {
+            id: 'w-sample-2',
+            title: 'Tinta y papel',
+            month: 'Noviembre',
+            year: 2025,
+            date: 'Noviembre 2025',
+            order: 2,
+            quote: 'Cada verso es una piedra pequeña que dejo en el camino.',
+            body: 'Escribo para no olvidar la forma\nen que la luz cruza la mesa a las cinco.\n\nCada verso es una piedra pequeña\nque dejo en el camino\npor si algún día quiero regresar.\n\nNo busco palabras difíciles ni adornos,\nsolo el latido claro de lo que sentí\nen un martes cualquiera.\n\nQuizás en unos años abra estas páginas\ny me reconozca en esa letra pausada\nque aprendió a agradecer lo breve.'
+          }
+        ]
+      },
+      {
+        id: 'book-sample-2',
+        title: 'Cartas en Secuencia',
+        author: 'Edición personal',
+        subtitle: 'Capítulos breves en orden',
+        type: 'sequence',
+        color: 'rose',
+        coverImage: '',
+        intro: 'Textos escritos uno detrás de otro, pensados para leerse de corrido como una pequeña historia sobre el tiempo, la distancia y el regreso.',
+        writings: [
+          {
+            id: 'w-sample-3',
+            title: 'I. El comienzo del viaje',
+            month: 'Enero',
+            year: 2026,
+            date: 'Enero 2026',
+            order: 1,
+            quote: 'Empaqué lo necesario: un cuaderno vacío y la promesa de mirar con calma.',
+            body: 'Empaqué lo necesario:\nun cuaderno vacío, un lápiz gastado\ny la promesa de mirar con calma.\n\nLa mañana tenía ese frío amable\nque invita a caminar más rápido\nmientras el cielo se tiñe de durazno.\n\nNadie avisa en qué instante exacto\nempieza una etapa nueva,\npero el cuerpo lo sabe por la ligereza\ncon la que se abre la puerta.'
+          },
+          {
+            id: 'w-sample-4',
+            title: 'II. Lo que queda',
+            month: 'Marzo',
+            year: 2026,
+            date: 'Marzo 2026',
+            order: 2,
+            quote: 'Al final del trayecto descubrí que las cosas importantes pesan poco.',
+            body: 'Al final del trayecto descubrí\nque las cosas importantes pesan poco.\n\nUna conversación sincera,\nuna canción compartida en voz baja,\ny la paz de regresar al punto de partida\ncon una mirada nueva.\n\nTodo lo demás fue solo ruido pasajero\nque el viento se encargó de ordenar.'
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      profile: { name: DEFAULT_PROFILE.name, bio: DEFAULT_PROFILE.bio, photo: '' },
+      books: [],
+      currentBookId: null,
+      currentWritingId: null,
+      readingMode: 'single',
+      editingBookId: null,
+      editingWritingId: null,
+      selectedColor: 'sage',
+      draftCoverImage: '',
+      pages: [],
+      currentPage: 0
+    };
+
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // CLIENT-SIDE CANVAS IMAGE COMPRESSOR (PERMANENT STORAGE IN LOCALSTORAGE)
+    // =========================================================================
+    function compressImage(file, maxWidth = 700, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('No file provided'));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+        reader.onload = e => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Formato de imagen no válido.'));
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxWidth) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              }
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve(dataUrl);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // SAFE LOCALSTORAGE HELPERS WITH QUOTA WARNING
+    // =========================================================================
+    function safeSetItem(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        console.error('Error guardando en localStorage:', err);
+        showToast('Almacenamiento lleno. Exporta un respaldo JSON o usa imágenes más pequeñas.');
+        return false;
+      }
+    }
+
+    function loadData() {
+      try {
+        const rawProfile = localStorage.getItem(PROFILE_KEY);
+        if (rawProfile) {
+          const p = JSON.parse(rawProfile);
+          if (p && typeof p === 'object') {
+            state.profile = {
+              name: p.name || DEFAULT_PROFILE.name,
+              bio: p.bio || DEFAULT_PROFILE.bio,
+              photo: p.photo || ''
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo leer el perfil:', err);
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.books = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo leer localStorage, usando ejemplos:', err);
+      }
+      state.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+      saveData();
+    }
+
+    function saveData() {
+      return safeSetItem(STORAGE_KEY, JSON.stringify(state.books));
+    }
+
+    function saveProfile() {
+      const ok = safeSetItem(PROFILE_KEY, JSON.stringify(state.profile));
+      renderAuthorHeader();
+      return ok;
+    }
+
+    function renderAuthorHeader() {
+      const el = document.getElementById('header-author-name');
+      if (el) el.textContent = state.profile.name || 'Antología';
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function getBook(id) {
+      return state.books.find(b => b.id === id) || null;
+    }
+
+    function getPalette(colorId) {
+      return PALETTES.find(p => p.id === colorId) || PALETTES[0];
+    }
+
+    function getSortedWritings(book) {
+      if (!book || !Array.isArray(book.writings)) return [];
+      return book.writings.slice().sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    }
+
+    function normalizeBookOrder(book) {
+      if (!book || !Array.isArray(book.writings)) return;
+      book.writings.forEach((w, idx) => {
+        w.order = idx + 1;
+      });
+    }
+
+    function parseWritingDate(w) {
+      let monthName = w.month || '';
+      let yearNum = Number(w.year) || 0;
+      if ((!monthName || !yearNum) && w.date) {
+        const parts = String(w.date).trim().split(/\s+/);
+        if (parts.length >= 2) {
+          monthName = monthName || parts[0];
+          yearNum = yearNum || (Number(parts[1]) || 0);
+        }
+      }
+      const monthIdx = MONTHS.findIndex(m => m.toLowerCase() === String(monthName).toLowerCase());
+      return {
+        month: monthIdx >= 0 ? MONTHS[monthIdx] : '',
+        monthIdx: monthIdx >= 0 ? monthIdx : -1,
+        year: yearNum || 0,
+        label: (monthName && yearNum) ? `${monthName} ${yearNum}` : (w.date || '')
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix) {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 3000);
+    }
+
+    function showView(name) {
+      const views = ['shelf', 'timeline', 'book', 'read', 'edit-book', 'edit-writing'];
+      views.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== name);
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function showShelf() {
+      renderAuthorHeader();
+      renderShelf();
+      showView('shelf');
+    }
+
+    // =========================================================================
+    // AUTHOR PROFILE MODALS ("SOBRE LA AUTORA" + PERSISTENT PHOTO + RENAME)
+    // =========================================================================
+    function renderAuthorPhotoUI() {
+      const circle = document.getElementById('author-photo-preview');
+      const uploadBtn = document.getElementById('btn-upload-author-photo');
+      const removeBtn = document.getElementById('btn-remove-author-photo');
+      if (!circle) return;
+
+      if (state.profile.photo) {
+        circle.innerHTML = `<img src="${state.profile.photo}" alt="Foto de la autora" />`;
+        uploadBtn.textContent = 'Cambiar foto';
+        removeBtn.classList.remove('hidden');
+      } else {
+        circle.innerHTML = '📖';
+        uploadBtn.textContent = 'Subir foto';
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    function triggerAuthorPhotoUpload() {
+      const input = document.getElementById('author-photo-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    async function handleAuthorPhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        showToast('Optimizando foto...');
+        const compressed = await compressImage(file, 400, 0.78);
+        state.profile.photo = compressed;
+        if (saveProfile()) {
+          renderAuthorPhotoUI();
+          showToast('Foto de perfil guardada.');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo procesar la foto.');
+      }
+    }
+
+    function removeAuthorPhoto() {
+      state.profile.photo = '';
+      saveProfile();
+      renderAuthorPhotoUI();
+      showToast('Foto eliminada.');
+    }
+
+    function openAboutModal() {
+      renderAuthorPhotoUI();
+      document.getElementById('about-author-heading').textContent = state.profile.name || 'Antología';
+      document.getElementById('about-bio-display').textContent = state.profile.bio || DEFAULT_PROFILE.bio;
+      document.getElementById('about-read-mode').classList.remove('hidden');
+      document.getElementById('about-edit-mode').classList.add('hidden');
+      document.getElementById('about-overlay').classList.remove('hidden');
+    }
+
+    function closeAboutModal() {
+      document.getElementById('about-overlay').classList.add('hidden');
+    }
+
+    function enterAboutEditMode() {
+      document.getElementById('about-name-input').value = state.profile.name || '';
+      document.getElementById('about-bio-input').value = state.profile.bio || '';
+      document.getElementById('about-read-mode').classList.add('hidden');
+      document.getElementById('about-edit-mode').classList.remove('hidden');
+      setTimeout(() => document.getElementById('about-bio-input').focus(), 60);
+    }
+
+    function cancelAboutEditMode() {
+      document.getElementById('about-read-mode').classList.remove('hidden');
+      document.getElementById('about-edit-mode').classList.add('hidden');
+    }
+
+    function saveAboutAuthor() {
+      const newName = document.getElementById('about-name-input').value.trim();
+      const newBio = document.getElementById('about-bio-input').value.trim();
+      state.profile.name = newName || 'Antología';
+      state.profile.bio = newBio || DEFAULT_PROFILE.bio;
+      saveProfile();
+      document.getElementById('about-author-heading').textContent = state.profile.name;
+      document.getElementById('about-bio-display').textContent = state.profile.bio;
+      cancelAboutEditMode();
+      showToast('Reseña guardada.');
+    }
+
+    function openRenameModal() {
+      document.getElementById('rename-input').value = state.profile.name || '';
+      document.getElementById('rename-overlay').classList.remove('hidden');
+      setTimeout(() => document.getElementById('rename-input').focus(), 60);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('rename-overlay').classList.add('hidden');
+    }
+
+    function saveRenamedAuthor() {
+      const newName = document.getElementById('rename-input').value.trim();
+      state.profile.name = newName || 'Antología';
+      saveProfile();
+      closeRenameModal();
+      showToast('Nombre actualizado.');
+    }
+
+    // =========================================================================
+    // RELIABLE JSON BACKUP & RESTORE (v3)
+    // =========================================================================
+    function openBackupModal() {
+      document.getElementById('backup-overlay').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-overlay').classList.add('hidden');
+    }
+
+    function exportBackupJSON() {
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const filename = `antologia-respaldo-${yyyy}-${mm}-${dd}.json`;
+
+        const payload = {
+          version: 3,
+          exportedAt: now.toISOString(),
+          authorTitle: state.profile.name || 'Antología',
+          authorBio: state.profile.bio || DEFAULT_PROFILE.bio,
+          authorPhoto: state.profile.photo || '',
+          books: state.books
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+
+        showToast(`Respaldo descargado: ${filename}`);
+      } catch (err) {
+        console.error('Error al exportar respaldo:', err);
+        showToast('No se pudo exportar el respaldo.');
+      }
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('backup-file-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleBackupFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.books)) {
+            showToast('El archivo no es un respaldo válido de Antología.');
+            return;
+          }
+
+          const bookCount = parsed.books.length;
+          const writingCount = parsed.books.reduce((sum, b) => {
+            return sum + (Array.isArray(b && b.writings) ? b.writings.length : 0);
+          }, 0);
+          const coverCount = parsed.books.filter(b => b && b.coverImage).length;
+          const hasAuthorPhoto = Boolean(parsed.authorPhoto);
+          const totalImages = coverCount + (hasAuthorPhoto ? 1 : 0);
+
+          closeBackupModal();
+          closeAboutModal();
+
+          openConfirm(
+            'Restaurar respaldo',
+            `Se encontraron ${bookCount} ${bookCount === 1 ? 'libro' : 'libros'}, ${writingCount} ${writingCount === 1 ? 'escrito' : 'escritos'} y ${totalImages} ${totalImages === 1 ? 'imagen' : 'imágenes'}. ¿Deseas reemplazar tus datos actuales con este respaldo?`,
+            () => {
+              state.books = parsed.books;
+              if (typeof parsed.authorTitle === 'string' && parsed.authorTitle.trim()) {
+                state.profile.name = parsed.authorTitle.trim();
+              }
+              if (typeof parsed.authorBio === 'string' && parsed.authorBio.trim()) {
+                state.profile.bio = parsed.authorBio.trim();
+              }
+              if (typeof parsed.authorPhoto === 'string') {
+                state.profile.photo = parsed.authorPhoto;
+              }
+              const okBooks = saveData();
+              const okProfile = saveProfile();
+              closeConfirm();
+              showShelf();
+              if (okBooks && okProfile) {
+                showToast(`Respaldo restaurado: ${bookCount} ${bookCount === 1 ? 'libro' : 'libros'}.`);
+              }
+            }
+          );
+        } catch (err) {
+          console.error('Error leyendo JSON de respaldo:', err);
+          showToast('El archivo JSON está dañado o no se pudo leer.');
+        }
+      };
+      reader.onerror = function () {
+        showToast('No se pudo leer el archivo seleccionado.');
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // CONFIRM MODAL
+    // =========================================================================
+    function openConfirm(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-overlay').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirm-overlay').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // MONTH & YEAR SELECTORS (NO DAYS)
+    // =========================================================================
+    function populateDateSelects() {
+      const monthSel = document.getElementById('edit-w-month');
+      const yearSel = document.getElementById('edit-w-year');
+      if (monthSel) {
+        monthSel.innerHTML = `<option value="">Mes...</option>` +
+          MONTHS.map(m => `<option value="${m}">${m}</option>`).join('');
+      }
+      if (yearSel) {
+        let opts = `<option value="">Año...</option>`;
+        for (let y = 2030; y >= 1990; y--) {
+          opts += `<option value="${y}">${y}</option>`;
+        }
+        yearSel.innerHTML = opts;
+      }
+    }
+
+    // =========================================================================
+    // SHELF RENDERING
+    // =========================================================================
+    function renderShelf() {
+      const grid = document.getElementById('books-grid');
+      const empty = document.getElementById('shelf-empty');
+      const counter = document.getElementById('obra-counter');
+      const query = (document.getElementById('shelf-search').value || '').trim().toLowerCase();
+
+      const totalBooks = state.books.length;
+      const totalWritings = state.books.reduce((sum, b) => sum + ((b.writings || []).length), 0);
+      counter.textContent = `${totalBooks} ${totalBooks === 1 ? 'libro' : 'libros'} · ${totalWritings} ${totalWritings === 1 ? 'escrito' : 'escritos'} preservados`;
+
+      const filtered = state.books.filter(b => {
+        if (!query) return true;
+        return (
+          (b.title || '').toLowerCase().includes(query) ||
+          (b.author || '').toLowerCase().includes(query) ||
+          (b.subtitle || '').toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(book => {
+        const pal = getPalette(book.color);
+        const count = Array.isArray(book.writings) ? book.writings.length : 0;
+        const typeLabel = book.type === 'sequence' ? 'Secuencia' : 'Poemas';
+        const imgHtml = book.coverImage
+          ? `<img src="${book.coverImage}" alt="" class="book-cover-img" />`
+          : '';
+        const overlayClass = book.coverImage ? 'book-cover-overlay has-img' : 'book-cover-overlay';
+
+        return `
+          <button type="button" class="book-card" onclick="openBook('${escapeHtml(book.id)}')">
+            <div class="book-cover" style="background-color: ${pal.bg};">
+              ${imgHtml}
+              <div class="${overlayClass}">
+                <span class="cover-badge">${typeLabel}</span>
+                <div>
+                  <div class="cover-title">${escapeHtml(book.title)}</div>
+                  ${book.subtitle ? `<div class="cover-subtitle">${escapeHtml(book.subtitle)}</div>` : (book.author ? `<div class="cover-subtitle">${escapeHtml(book.author)}</div>` : '')}
+                </div>
+              </div>
+            </div>
+            <div class="book-meta">
+              <p class="book-meta-title">${escapeHtml(book.title)}</p>
+              <p class="book-meta-count">${count} ${count === 1 ? 'escrito' : 'escritos'}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // "SORPRÉNDEME" RANDOM READ
+    // =========================================================================
+    function openSurprise() {
+      const pool = [];
+      state.books.forEach(book => {
+        (book.writings || []).forEach(w => {
+          pool.push({ bookId: book.id, writingId: w.id });
+        });
+      });
+      if (pool.length === 0) {
+        showToast('Agrega al menos un escrito para usar Sorpréndeme.');
+        return;
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      openReading(pick.bookId, pick.writingId);
+    }
+
+    // =========================================================================
+    // CHRONOLOGICAL TIMELINE VIEW
+    // =========================================================================
+    function openTimeline() {
+      const container = document.getElementById('timeline-content');
+      const items = [];
+
+      state.books.forEach(book => {
+        (book.writings || []).forEach(w => {
+          const d = parseWritingDate(w);
+          items.push({
+            bookId: book.id,
+            bookTitle: book.title,
+            writing: w,
+            year: d.year,
+            monthIdx: d.monthIdx,
+            dateLabel: d.label || 'Sin fecha'
+          });
+        });
+      });
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Tu línea de tiempo está vacía</h3>
+            <p>Cuando archives escritos con mes y año aparecerán aquí en orden cronológico.</p>
+          </div>
+        `;
+        showView('timeline');
+        return;
+      }
+
+      items.sort((a, b) => {
+        if (b.year !== a.year) return b.year - a.year;
+        return b.monthIdx - a.monthIdx;
+      });
+
+      const groups = {};
+      items.forEach(item => {
+        const key = item.year > 0 ? String(item.year) : 'Sin año';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(item);
+      });
+
+      const sortedYears = Object.keys(groups).sort((a, b) => {
+        if (a === 'Sin año') return 1;
+        if (b === 'Sin año') return -1;
+        return Number(b) - Number(a);
+      });
+
+      container.innerHTML = sortedYears.map(yearKey => `
+        <section class="timeline-year-group">
+          <div class="timeline-year-badge">${escapeHtml(yearKey)}</div>
+          <div class="timeline-items">
+            ${groups[yearKey].map(item => `
+              <button type="button" class="timeline-card" onclick="openReading('${escapeHtml(item.bookId)}', '${escapeHtml(item.writing.id)}')">
+                <div class="timeline-card-meta">${escapeHtml(item.dateLabel)} · ${escapeHtml(item.bookTitle)}</div>
+                <h3 class="timeline-card-title">${escapeHtml(item.writing.title)}</h3>
+                ${item.writing.quote ? `<p class="timeline-card-quote">«${escapeHtml(item.writing.quote)}»</p>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      `).join('');
+
+      showView('timeline');
+    }
+
+    // =========================================================================
+    // BOOK INDEX VIEW & DRAG-AND-DROP REORDERING
+    // =========================================================================
+    function openBook(bookId) {
+      const book = getBook(bookId);
+      if (!book) {
+        showShelf();
+        return;
+      }
+      state.currentBookId = book.id;
+      const pal = getPalette(book.color);
+      const writings = getSortedWritings(book);
+
+      const hero = document.getElementById('book-hero');
+      const imgHtml = book.coverImage
+        ? `<img src="${book.coverImage}" alt="" class="book-cover-img" />`
+        : '';
+      const overlayClass = book.coverImage ? 'book-cover-overlay has-img' : 'book-cover-overlay';
+
+      hero.innerHTML = `
+        <div class="book-hero-cover">
+          <div class="book-cover" style="background-color: ${pal.bg};">
+            ${imgHtml}
+            <div class="${overlayClass}">
+              <span class="cover-badge">${book.type === 'sequence' ? 'Secuencia' : 'Poemas'}</span>
+              <div class="cover-title" style="font-size: 14px;">${escapeHtml(book.title)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="book-hero-info">
+          <span class="book-hero-type">${book.type === 'sequence' ? 'Secuencia ordenada' : 'Poemas libres'}</span>
+          <h2 class="book-hero-title">${escapeHtml(book.title)}</h2>
+          <p class="book-hero-author">${escapeHtml(book.subtitle || book.author || '')}</p>
+          ${book.intro ? `<p class="book-hero-intro">${escapeHtml(book.intro)}</p>` : ''}
+        </div>
+      `;
+
+      document.getElementById('book-writing-count').textContent =
+        `${writings.length} ${writings.length === 1 ? 'escrito' : 'escritos'}`;
+
+      const fullBtn = document.getElementById('btn-read-full-book');
+      fullBtn.disabled = writings.length === 0;
+      fullBtn.style.opacity = writings.length === 0 ? '0.5' : '1';
+
+      const list = document.getElementById('writings-list');
+      const empty = document.getElementById('writings-empty');
+      const hint = document.getElementById('drag-hint');
+
+      if (writings.length === 0) {
+        list.innerHTML = '';
+        list.classList.add('hidden');
+        hint.classList.add('hidden');
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        list.classList.remove('hidden');
+        hint.classList.toggle('hidden', writings.length < 2);
+        list.innerHTML = writings.map((w, idx) => {
+          const d = parseWritingDate(w);
+          return `
+            <div class="writing-row" data-id="${escapeHtml(w.id)}" role="button" tabindex="0">
+              <div class="drag-handle" aria-label="Arrastrar para reordenar" title="Arrastrar para reordenar">⋮⋮</div>
+              <div class="writing-row-body">
+                <div class="writing-row-top">
+                  <div class="writing-row-left">
+                    <span class="writing-num">${idx + 1}.</span>
+                    <span class="writing-title">${escapeHtml(w.title)}</span>
+                  </div>
+                  <span class="writing-date">${escapeHtml(d.label)}</span>
+                </div>
+                ${w.quote ? `<div class="writing-quote-preview">«${escapeHtml(w.quote)}»</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        attachDragReorder(list, book);
+      }
+
+      showView('book');
+    }
+
+    function attachDragReorder(listEl, book) {
+      let dragState = null;
+
+      function getRows() {
+        return Array.from(listEl.querySelectorAll('.writing-row'));
+      }
+
+      function clearDrag() {
+        if (!dragState) return;
+        clearTimeout(dragState.holdTimer);
+        if (dragState.active && dragState.clone) {
+          dragState.clone.remove();
+          dragState.row.classList.remove('drag-placeholder');
+        }
+        document.body.style.overflow = '';
+        dragState = null;
+      }
+
+      function startDrag(row, clientY) {
+        if (!dragState) return;
+        dragState.active = true;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (_) {}
+        }
+
+        const rect = row.getBoundingClientRect();
+        const clone = row.cloneNode(true);
+        clone.classList.add('dragging');
+        clone.style.position = 'fixed';
+        clone.style.left = rect.left + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        clone.style.margin = '0';
+        document.body.appendChild(clone);
+
+        row.classList.add('drag-placeholder');
+        dragState.clone = clone;
+        dragState.offsetY = clientY - rect.top;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function onMove(clientY) {
+        if (!dragState) return;
+        if (!dragState.active) {
+          if (Math.abs(clientY - dragState.startY) > 10) {
+            clearTimeout(dragState.holdTimer);
+            dragState = null;
+          }
+          return;
+        }
+
+        const top = clientY - dragState.offsetY;
+        dragState.clone.style.top = top + 'px';
+
+        const rows = getRows().filter(r => r !== dragState.row);
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const rect = r.getBoundingClientRect();
+          const mid = rect.top + rect.height / 2;
+          if (clientY < mid) {
+            listEl.insertBefore(dragState.row, r);
+            return;
+          }
+        }
+        listEl.appendChild(dragState.row);
+      }
+
+      function onEnd() {
+        if (!dragState) return;
+        const wasActive = dragState.active;
+        const rowId = dragState.rowId;
+        clearDrag();
+
+        if (wasActive) {
+          const newIds = getRows().map(r => r.getAttribute('data-id'));
+          const map = new Map((book.writings || []).map(w => [w.id, w]));
+          const reordered = [];
+          newIds.forEach((id, idx) => {
+            const w = map.get(id);
+            if (w) {
+              w.order = idx + 1;
+              reordered.push(w);
+            }
+          });
+          book.writings = reordered;
+          saveData();
+
+          getRows().forEach((r, idx) => {
+            const numEl = r.querySelector('.writing-num');
+            if (numEl) numEl.textContent = (idx + 1) + '.';
+          });
+          showToast('Orden actualizado.');
+        } else {
+          openReading(book.id, rowId);
+        }
+      }
+
+      listEl.querySelectorAll('.writing-row').forEach(row => {
+        const handle = row.querySelector('.drag-handle');
+
+        const initiate = (clientY, isHandle) => {
+          dragState = {
+            row,
+            rowId: row.getAttribute('data-id'),
+            startY: clientY,
+            active: false,
+            clone: null,
+            offsetY: 0,
+            holdTimer: null
+          };
+          if (isHandle) {
+            startDrag(row, clientY);
+          } else {
+            dragState.holdTimer = setTimeout(() => {
+              startDrag(row, clientY);
+            }, 250);
+          }
+        };
+
+        row.addEventListener('touchstart', e => {
+          if (!e.touches || !e.touches[0]) return;
+          const isHandle = handle && (e.target === handle || handle.contains(e.target));
+          initiate(e.touches[0].clientY, isHandle);
+        }, { passive: true });
+
+        row.addEventListener('touchmove', e => {
+          if (!dragState || !e.touches || !e.touches[0]) return;
+          if (dragState.active) e.preventDefault();
+          onMove(e.touches[0].clientY);
+        }, { passive: false });
+
+        row.addEventListener('touchend', () => onEnd());
+        row.addEventListener('touchcancel', () => clearDrag());
+
+        row.addEventListener('mousedown', e => {
+          if (e.button !== 0) return;
+          const isHandle = handle && (e.target === handle || handle.contains(e.target));
+          initiate(e.clientY, isHandle);
+
+          const moveFn = ev => onMove(ev.clientY);
+          const upFn = () => {
+            window.removeEventListener('mousemove', moveFn);
+            window.removeEventListener('mouseup', upFn);
+            onEnd();
+          };
+          window.addEventListener('mousemove', moveFn);
+          window.addEventListener('mouseup', upFn);
+        });
+      });
+    }
+
+    // =========================================================================
+    // HIGH-DENSITY PAGINATION & PURE READING MODE
+    // =========================================================================
+    function paginateText(text) {
+      const cleaned = String(text || '').replace(/\r\n/g, '\n').trim();
+      if (!cleaned) return [['']];
+
+      const stanzas = cleaned.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+      const isMobile = window.innerWidth < 640;
+      const maxChars = isMobile ? 920 : 1200;
+      const maxLines = isMobile ? 22 : 28;
+
+      const pages = [];
+      let currentPage = [];
+      let charCount = 0;
+      let lineCount = 0;
+
+      stanzas.forEach(stanza => {
+        const sChars = stanza.length;
+        const sLines = stanza.split('\n').length + 1;
+
+        if (
+          currentPage.length > 0 &&
+          (charCount + sChars > maxChars || lineCount + sLines > maxLines)
+        ) {
+          pages.push(currentPage);
+          currentPage = [];
+          charCount = 0;
+          lineCount = 0;
+        }
+
+        currentPage.push(stanza);
+        charCount += sChars;
+        lineCount += sLines;
+      });
+
+      if (currentPage.length > 0) pages.push(currentPage);
+      return pages.length > 0 ? pages : [['']];
+    }
+
+    function openReading(bookId, writingId) {
+      const book = getBook(bookId);
+      if (!book) return;
+      const writing = (book.writings || []).find(w => w.id === writingId);
+      if (!writing) return;
+
+      state.currentBookId = book.id;
+      state.currentWritingId = writing.id;
+      state.readingMode = 'single';
+
+      const d = parseWritingDate(writing);
+      const metaParts = [];
+      if (book.type === 'sequence' && writing.order) metaParts.push('Cap. ' + writing.order);
+      if (d.label) metaParts.push(d.label);
+
+      const textPages = paginateText(writing.body);
+      state.pages = textPages.map((stanzas, idx) => ({
+        kind: 'writing',
+        writingId: writing.id,
+        isFirstOfWriting: idx === 0,
+        eyebrow: metaParts.join(' · ') || 'Escrito',
+        title: writing.title,
+        quote: writing.quote || '',
+        stanzas
+      }));
+      state.currentPage = 0;
+
+      document.getElementById('read-header-book').textContent = book.title;
+      document.getElementById('read-footer-book').textContent = book.title;
+      document.getElementById('btn-read-edit').classList.remove('hidden');
+
+      renderCurrentPage();
+      showView('read');
+    }
+
+    function openFullBookReading(bookId) {
+      const book = getBook(bookId);
+      if (!book) return;
+      const writings = getSortedWritings(book);
+      if (writings.length === 0) return;
+
+      state.currentBookId = book.id;
+      state.currentWritingId = writings[0].id;
+      state.readingMode = 'full';
+
+      const allPages = [{ kind: 'cover', book }];
+
+      if (book.intro) {
+        allPages.push({
+          kind: 'intro',
+          intro: book.intro,
+          title: 'Introducción'
+        });
+      }
+
+      writings.forEach((w, wIdx) => {
+        const d = parseWritingDate(w);
+        const metaParts = [];
+        if (book.type === 'sequence') metaParts.push('Cap. ' + (w.order || wIdx + 1));
+        if (d.label) metaParts.push(d.label);
+
+        const textPages = paginateText(w.body);
+        textPages.forEach((stanzas, pIdx) => {
+          allPages.push({
+            kind: 'writing',
+            writingId: w.id,
+            isFirstOfWriting: pIdx === 0,
+            eyebrow: metaParts.join(' · ') || 'Escrito',
+            title: w.title,
+            quote: w.quote || '',
+            stanzas
+          });
+        });
+      });
+
+      state.pages = allPages;
+      state.currentPage = 0;
+
+      document.getElementById('read-header-book').textContent = book.title;
+      document.getElementById('read-footer-book').textContent = book.title;
+      renderCurrentPage();
+      showView('read');
+    }
+
+    function editFromReading() {
+      const page = state.pages[state.currentPage];
+      if (page && page.writingId) {
+        openWritingEditor(page.writingId);
+      } else if (state.currentWritingId) {
+        openWritingEditor(state.currentWritingId);
+      } else {
+        openBookEditor(state.currentBookId);
+      }
+    }
+
+    function renderCurrentPage() {
+      const total = state.pages.length;
+      if (total === 0) return;
+
+      const idx = Math.max(0, Math.min(state.currentPage, total - 1));
+      state.currentPage = idx;
+      const page = state.pages[idx];
+      const sheet = document.getElementById('reading-sheet');
+      const content = document.getElementById('read-sheet-content');
+
+      if (page.kind === 'cover') {
+        const pal = getPalette(page.book.color);
+        content.innerHTML = `
+          <div class="reading-cover-page">
+            ${page.book.coverImage ? `<img src="${page.book.coverImage}" alt="" class="reading-cover-img" />` : ''}
+            <div class="reading-eyebrow">${page.book.type === 'sequence' ? 'Secuencia ordenada' : 'Antología de poemas'}</div>
+            <h2 style="font-family: var(--font-serif); font-size: 30px; font-weight: 600; margin: 10px 0;">${escapeHtml(page.book.title)}</h2>
+            <div style="width: 56px; height: 4px; border-radius: 999px; background: ${pal.accent}; margin: 12px auto;"></div>
+            ${page.book.subtitle ? `<p style="font-family: var(--font-serif); font-style: italic; color: var(--muted); margin: 4px 0 0;">${escapeHtml(page.book.subtitle)}</p>` : ''}
+            ${page.book.author ? `<p style="font-size: 13px; color: var(--muted); margin: 14px 0 0;">${escapeHtml(page.book.author)}</p>` : ''}
+          </div>
+        `;
+      } else if (page.kind === 'intro') {
+        content.innerHTML = `
+          <div>
+            <div class="reading-eyebrow">Prólogo</div>
+            <h2 class="reading-title">${escapeHtml(page.title)}</h2>
+            <div class="reading-body">
+              <p class="reading-stanza" style="font-style: italic;">${escapeHtml(page.intro)}</p>
+            </div>
+          </div>
+        `;
+      } else {
+        state.currentWritingId = page.writingId;
+        content.innerHTML = `
+          <div>
+            ${page.isFirstOfWriting ? `
+              <div class="reading-eyebrow">${escapeHtml(page.eyebrow)}</div>
+              <h2 class="reading-title">${escapeHtml(page.title)}</h2>
+              ${page.quote ? `<blockquote class="reading-exergo">«${escapeHtml(page.quote)}»</blockquote>` : ''}
+            ` : ''}
+            <div class="reading-body">
+              ${(page.stanzas || ['']).map(s => `<p class="reading-stanza">${escapeHtml(s)}</p>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('read-footer-page').textContent = `${idx + 1} / ${total}`;
+      document.getElementById('page-indicator').textContent = `Página ${idx + 1} de ${total}`;
+      document.getElementById('btn-prev-page').disabled = idx === 0;
+      document.getElementById('btn-next-page').disabled = idx >= total - 1;
+      document.getElementById('btn-prev-page').style.opacity = idx === 0 ? '0.45' : '1';
+      document.getElementById('btn-next-page').style.opacity = idx >= total - 1 ? '0.45' : '1';
+
+      sheet.classList.remove('page-enter');
+      void sheet.offsetWidth;
+      sheet.classList.add('page-enter');
+    }
+
+    function changePage(delta) {
+      const next = state.currentPage + delta;
+      if (next >= 0 && next < state.pages.length) {
+        state.currentPage = next;
+        renderCurrentPage();
+      }
+    }
+
+    // =========================================================================
+    // BOOK EDITOR (WITH COMPRESSED, PERMANENT COVER IMAGE)
+    // =========================================================================
+    function renderColorPicker() {
+      const picker = document.getElementById('book-color-picker');
+      picker.innerHTML = PALETTES.map(p => `
+        <button
+          type="button"
+          class="color-swatch ${state.selectedColor === p.id ? 'selected' : ''}"
+          style="background-color: ${p.bg};"
+          title="${escapeHtml(p.label)}"
+          aria-label="${escapeHtml(p.label)}"
+          onclick="selectBookColor('${p.id}')"
+        ></button>
+      `).join('');
+    }
+
+    function selectBookColor(colorId) {
+      state.selectedColor = colorId;
+      renderColorPicker();
+    }
+
+    function triggerCoverUpload() {
+      const input = document.getElementById('edit-b-cover-file');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    async function handleCoverUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        showToast('Optimizando portada...');
+        const compressed = await compressImage(file, 700, 0.78);
+        state.draftCoverImage = compressed;
+        updateCoverPreview();
+        showToast('Portada lista. Pulsa Guardar libro.');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo procesar la imagen.');
+      }
+    }
+
+    function updateCoverPreview() {
+      const img = document.getElementById('cover-preview-img');
+      const clearBtn = document.getElementById('btn-clear-cover');
+      if (state.draftCoverImage) {
+        img.src = state.draftCoverImage;
+        img.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function clearCoverImage() {
+      state.draftCoverImage = '';
+      document.getElementById('edit-b-cover-file').value = '';
+      updateCoverPreview();
+      showToast('Portada quitada. Pulsa Guardar libro.');
+    }
+
+    function openBookEditor(bookId) {
+      state.editingBookId = bookId || null;
+      const book = bookId ? getBook(bookId) : null;
+
+      document.getElementById('edit-b-title').value = book ? (book.title || '') : '';
+      document.getElementById('edit-b-author').value = book ? (book.author || '') : (state.profile.name !== 'Antología' ? state.profile.name : '');
+      document.getElementById('edit-b-subtitle').value = book ? (book.subtitle || '') : '';
+      document.getElementById('edit-b-type').value = book ? (book.type || 'free') : 'free';
+      document.getElementById('edit-b-intro').value = book ? (book.intro || '') : '';
+      document.getElementById('edit-b-cover-file').value = '';
+
+      state.selectedColor = book ? (book.color || 'sage') : 'sage';
+      state.draftCoverImage = book ? (book.coverImage || '') : '';
+
+      updateCoverPreview();
+      renderColorPicker();
+      document.getElementById('btn-delete-book').classList.toggle('hidden', !book);
+
+      showView('edit-book');
+      autoResizeTextarea(document.getElementById('edit-b-intro'));
+      setTimeout(() => document.getElementById('edit-b-title').focus(), 60);
+    }
+
+    function cancelBookEdit() {
+      if (state.editingBookId) openBook(state.editingBookId);
+      else showShelf();
+    }
+
+    function saveBook() {
+      const title = document.getElementById('edit-b-title').value.trim();
+      if (!title) {
+        showToast('Escribe un título para tu libro.');
+        document.getElementById('edit-b-title').focus();
+        return;
+      }
+
+      const payload = {
+        title,
+        author: document.getElementById('edit-b-author').value.trim(),
+        subtitle: document.getElementById('edit-b-subtitle').value.trim(),
+        type: document.getElementById('edit-b-type').value,
+        color: state.selectedColor,
+        coverImage: state.draftCoverImage || '',
+        intro: document.getElementById('edit-b-intro').value.trim()
+      };
+
+      if (state.editingBookId) {
+        const book = getBook(state.editingBookId);
+        if (book) {
+          Object.assign(book, payload);
+          if (saveData()) showToast('Libro actualizado.');
+          openBook(book.id);
+          return;
+        }
+      }
+
+      const newBook = Object.assign({ id: uid('book'), writings: [] }, payload);
+      state.books.unshift(newBook);
+      if (saveData()) showToast('Libro creado.');
+      openBook(newBook.id);
+    }
+
+    function confirmDeleteBook() {
+      const book = getBook(state.editingBookId);
+      if (!book) return;
+      openConfirm(
+        'Eliminar libro',
+        `¿Seguro que deseas eliminar «${book.title}» y todos sus escritos?`,
+        () => {
+          state.books = state.books.filter(b => b.id !== book.id);
+          saveData();
+          closeConfirm();
+          showToast('Libro eliminado.');
+          showShelf();
+        }
+      );
+    }
+
+    // =========================================================================
+    // WRITING EDITOR (SIMPLIFIED — NO ORDER BOX, NO TAGS)
+    // =========================================================================
+    function openWritingEditor(writingId) {
+      const book = getBook(state.currentBookId);
+      if (!book) return;
+
+      state.editingWritingId = writingId || null;
+      const writing = writingId ? (book.writings || []).find(w => w.id === writingId) : null;
+      const parsedDate = writing ? parseWritingDate(writing) : { month: '', year: '' };
+
+      document.getElementById('edit-w-title').value = writing ? (writing.title || '') : '';
+      document.getElementById('edit-w-month').value = parsedDate.month || '';
+      document.getElementById('edit-w-year').value = parsedDate.year ? String(parsedDate.year) : '';
+      document.getElementById('edit-w-quote').value = writing ? (writing.quote || '') : '';
+      document.getElementById('edit-w-body').value = writing ? (writing.body || '') : '';
+
+      document.getElementById('btn-delete-writing').classList.toggle('hidden', !writing);
+
+      showView('edit-writing');
+      autoResizeTextarea(document.getElementById('edit-w-body'));
+      setTimeout(() => document.getElementById('edit-w-title').focus(), 60);
+    }
+
+    function cancelWritingEdit() {
+      if (state.editingWritingId) openReading(state.currentBookId, state.editingWritingId);
+      else openBook(state.currentBookId);
+    }
+
+    function saveWriting() {
+      const book = getBook(state.currentBookId);
+      if (!book) return;
+
+      const title = document.getElementById('edit-w-title').value.trim();
+      const body = document.getElementById('edit-w-body').value.trim();
+      const month = document.getElementById('edit-w-month').value;
+      const yearVal = document.getElementById('edit-w-year').value;
+      const year = yearVal ? Number(yearVal) : 0;
+
+      if (!title) {
+        showToast('Escribe un título para el escrito.');
+        document.getElementById('edit-w-title').focus();
+        return;
+      }
+
+      if (!body) {
+        showToast('Pega o escribe el texto antes de guardar.');
+        document.getElementById('edit-w-body').focus();
+        return;
+      }
+
+      const dateLabel = (month && year) ? `${month} ${year}` : (year ? String(year) : (month || ''));
+
+      const payload = {
+        title,
+        month,
+        year,
+        date: dateLabel,
+        quote: document.getElementById('edit-w-quote').value.trim(),
+        body
+      };
+
+      if (!Array.isArray(book.writings)) book.writings = [];
+
+      if (state.editingWritingId) {
+        const writing = book.writings.find(w => w.id === state.editingWritingId);
+        if (writing) {
+          Object.assign(writing, payload);
+          saveData();
+          showToast('Escrito guardado.');
+          openReading(book.id, writing.id);
+          return;
+        }
+      }
+
+      const newWriting = Object.assign({
+        id: uid('w'),
+        order: book.writings.length + 1
+      }, payload);
+      book.writings.push(newWriting);
+      saveData();
+      showToast('Escrito añadido.');
+      openReading(book.id, newWriting.id);
+    }
+
+    function confirmDeleteWriting() {
+      const book = getBook(state.currentBookId);
+      const writing = book && (book.writings || []).find(w => w.id === state.editingWritingId);
+      if (!book || !writing) return;
+
+      openConfirm(
+        'Eliminar escrito',
+        `¿Seguro que deseas eliminar «${writing.title}»?`,
+        () => {
+          book.writings = book.writings.filter(w => w.id !== writing.id);
+          normalizeBookOrder(book);
+          saveData();
+          closeConfirm();
+          showToast('Escrito eliminado.');
+          openBook(book.id);
+        }
+      );
+    }
+
+    // =========================================================================
+    // REAL DOWNLOADABLE PDF GENERATOR (jsPDF)
+    // =========================================================================
+    function downloadBookPDF(bookId) {
+      const book = getBook(bookId);
+      if (!book) return;
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Cargando motor PDF, intenta de nuevo en un segundo...');
+        return;
+      }
+
+      showToast('Generando PDF...');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const marginX = 64;
+        const marginTop = 76;
+        const marginBottom = 72;
+        const maxW = pageW - marginX * 2;
+        const pal = getPalette(book.color);
+        const writings = getSortedWritings(book);
+
+        let pageNum = 0;
+
+        function drawPageNumber() {
+          pageNum += 1;
+          doc.setFont('times', 'normal');
+          doc.setFontSize(9.5);
+          doc.setTextColor(135, 128, 118);
+          doc.text(String(pageNum), pageW / 2, pageH - 36, { align: 'center' });
+        }
+
+        // 1. COVER PAGE
+        doc.setFillColor(250, 248, 245);
+        doc.rect(0, 0, pageW, pageH, 'F');
+
+        doc.setFillColor(pal.rgb[0], pal.rgb[1], pal.rgb[2]);
+        doc.rect(36, 36, pageW - 72, pageH - 72, 'F');
+
+        doc.setDrawColor(190, 180, 168);
+        doc.setLineWidth(0.8);
+        doc.rect(52, 52, pageW - 104, pageH - 104);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(110, 102, 92);
+        const coverBadge = book.type === 'sequence' ? 'SECUENCIA ORDENADA' : 'ANTOLOGÍA DE POEMAS';
+        doc.text(coverBadge, pageW / 2, pageH * 0.34, { align: 'center' });
+
+        doc.setFont('times', 'bold');
+        doc.setFontSize(30);
+        doc.setTextColor(46, 42, 39);
+        const titleLines = doc.splitTextToSize(book.title || 'Sin título', maxW - 30);
+        let yCover = pageH * 0.42;
+        titleLines.forEach(line => {
+          doc.text(line, pageW / 2, yCover, { align: 'center' });
+          yCover += 38;
+        });
+
+        doc.setDrawColor(pal.accentRgb[0], pal.accentRgb[1], pal.accentRgb[2]);
+        doc.setLineWidth(3);
+        doc.line(pageW / 2 - 42, yCover + 4, pageW / 2 + 42, yCover + 4);
+        yCover += 32;
+
+        if (book.subtitle) {
+          doc.setFont('times', 'italic');
+          doc.setFontSize(14);
+          doc.setTextColor(88, 82, 76);
+          const subLines = doc.splitTextToSize(book.subtitle, maxW - 40);
+          subLines.forEach(line => {
+            doc.text(line, pageW / 2, yCover, { align: 'center' });
+            yCover += 20;
+          });
+        }
+
+        const authorName = book.author || state.profile.name || '';
+        if (authorName) {
+          doc.setFont('times', 'normal');
+          doc.setFontSize(12.5);
+          doc.setTextColor(96, 90, 82);
+          doc.text(authorName, pageW / 2, pageH - 110, { align: 'center' });
+        }
+
+        // 2. INTRODUCTION PAGE
+        if (book.intro && book.intro.trim()) {
+          doc.addPage();
+          doc.setFillColor(255, 253, 249);
+          doc.rect(0, 0, pageW, pageH, 'F');
+          drawPageNumber();
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(130, 122, 112);
+          doc.text('INTRODUCCIÓN', pageW / 2, marginTop + 40, { align: 'center' });
+
+          doc.setFont('times', 'italic');
+          doc.setFontSize(12.5);
+          doc.setTextColor(58, 52, 48);
+          const introLines = doc.splitTextToSize(book.intro.trim(), maxW - 40);
+          let y = marginTop + 88;
+          introLines.forEach(line => {
+            if (y > pageH - marginBottom) {
+              doc.addPage();
+              doc.setFillColor(255, 253, 249);
+              doc.rect(0, 0, pageW, pageH, 'F');
+              drawPageNumber();
+              y = marginTop;
+            }
+            doc.text(line, marginX + 20, y);
+            y += 21;
+          });
+        }
+
+        // 3. TABLE OF CONTENTS
+        if (writings.length > 0) {
+          doc.addPage();
+          doc.setFillColor(255, 253, 249);
+          doc.rect(0, 0, pageW, pageH, 'F');
+          drawPageNumber();
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.setTextColor(130, 122, 112);
+          doc.text('ÍNDICE', marginX, marginTop + 10);
+
+          doc.setDrawColor(228, 220, 208);
+          doc.setLineWidth(0.8);
+          doc.line(marginX, marginTop + 20, pageW - marginX, marginTop + 20);
+
+          let y = marginTop + 50;
+          writings.forEach((w, idx) => {
+            if (y > pageH - marginBottom) {
+              doc.addPage();
+              doc.setFillColor(255, 253, 249);
+              doc.rect(0, 0, pageW, pageH, 'F');
+              drawPageNumber();
+              y = marginTop;
+            }
+            const d = parseWritingDate(w);
+            doc.setFont('times', 'normal');
+            doc.setFontSize(12);
+            doc.setTextColor(46, 42, 39);
+            const label = `${idx + 1}.  ${w.title || 'Sin título'}`;
+            const titleWrapped = doc.splitTextToSize(label, maxW - 100);
+            doc.text(titleWrapped[0], marginX, y);
+
+            if (d.label) {
+              doc.setFont('times', 'italic');
+              doc.setFontSize(10);
+              doc.setTextColor(130, 122, 112);
+              doc.text(d.label, pageW - marginX, y, { align: 'right' });
+            }
+
+            doc.setDrawColor(235, 228, 218);
+            doc.setLineWidth(0.5);
+            doc.line(marginX, y + 7, pageW - marginX, y + 7);
+            y += 28;
+          });
+        }
+
+        // 4. WRITINGS
+        writings.forEach((w, idx) => {
+          doc.addPage();
+          doc.setFillColor(255, 253, 249);
+          doc.rect(0, 0, pageW, pageH, 'F');
+          drawPageNumber();
+
+          const d = parseWritingDate(w);
+          const metaLabel = (book.type === 'sequence' ? `CAPÍTULO ${idx + 1}` : 'ESCRITO') + (d.label ? `  ·  ${d.label.toUpperCase()}` : '');
+
+          let y = marginTop;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(135, 128, 118);
+          doc.text(metaLabel, marginX, y);
+          y += 24;
+
+          doc.setFont('times', 'bold');
+          doc.setFontSize(20);
+          doc.setTextColor(46, 42, 39);
+          const wTitleLines = doc.splitTextToSize(w.title || 'Sin título', maxW);
+          wTitleLines.forEach(line => {
+            doc.text(line, marginX, y);
+            y += 25;
+          });
+
+          doc.setDrawColor(225, 217, 206);
+          doc.setLineWidth(0.8);
+          doc.line(marginX, y - 6, pageW - marginX, y - 6);
+          y += 18;
+
+          if (w.quote && w.quote.trim()) {
+            doc.setFont('times', 'italic');
+            doc.setFontSize(11.5);
+            doc.setTextColor(96, 88, 80);
+            const qLines = doc.splitTextToSize(`«${w.quote.trim()}»`, maxW - 22);
+            doc.setDrawColor(200, 185, 166);
+            doc.setLineWidth(2);
+            doc.line(marginX + 2, y - 10, marginX + 2, y - 6 + qLines.length * 16);
+            qLines.forEach(line => {
+              doc.text(line, marginX + 14, y);
+              y += 16;
+            });
+            y += 16;
+          }
+
+          doc.setFont('times', 'normal');
+          doc.setFontSize(12);
+          doc.setTextColor(42, 38, 35);
+          const rawParagraphs = String(w.body || '').replace(/\r\n/g, '\n').split('\n');
+          rawParagraphs.forEach(para => {
+            if (para.trim() === '') {
+              y += 12;
+              return;
+            }
+            const wrapped = doc.splitTextToSize(para, maxW);
+            wrapped.forEach(line => {
+              if (y > pageH - marginBottom) {
+                doc.addPage();
+                doc.setFillColor(255, 253, 249);
+                doc.rect(0, 0, pageW, pageH, 'F');
+                drawPageNumber();
+                y = marginTop;
+                doc.setFont('times', 'normal');
+                doc.setFontSize(12);
+                doc.setTextColor(42, 38, 35);
+              }
+              doc.text(line, marginX, y);
+              y += 19;
+            });
+          });
+        });
+
+        const safeName = (book.title || 'Antologia')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '') || 'Antologia';
+
+        doc.save(`${safeName}.pdf`);
+        showToast(`PDF descargado: ${safeName}.pdf`);
+      } catch (err) {
+        console.error('Error generando PDF:', err);
+        showToast('No se pudo generar el PDF.');
+      }
+    }
+
+    // =========================================================================
+    // KEYBOARD FLOW, AUTO-EXPAND TEXTAREA, SWIPE NAVIGATION
+    // =========================================================================
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(el.scrollHeight, el.id === 'edit-b-intro' ? 140 : 240) + 'px';
+    }
+
+    function setupInteractions() {
+      document.getElementById('btn-new-book').addEventListener('click', () => openBookEditor(null));
+      document.getElementById('btn-new-book-empty').addEventListener('click', () => openBookEditor(null));
+      document.getElementById('btn-surprise').addEventListener('click', openSurprise);
+      document.getElementById('btn-timeline').addEventListener('click', openTimeline);
+      document.getElementById('btn-backup').addEventListener('click', openBackupModal);
+      document.getElementById('shelf-search').addEventListener('input', renderShelf);
+      document.getElementById('btn-about-author').addEventListener('click', openAboutModal);
+      document.getElementById('btn-rename-author').addEventListener('click', openRenameModal);
+
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+      });
+
+      document.getElementById('rename-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveRenamedAuthor();
+        }
+      });
+
+      const writingFlow = ['edit-w-title', 'edit-w-quote', 'edit-w-body'];
+      writingFlow.forEach((id, index) => {
+        const el = document.getElementById(id);
+        if (!el || el.tagName === 'TEXTAREA') return;
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const next = document.getElementById(writingFlow[index + 1]);
+            if (next) {
+              next.focus();
+              next.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+        });
+      });
+
+      const bookFlow = ['edit-b-title', 'edit-b-author', 'edit-b-subtitle', 'edit-b-intro'];
+      bookFlow.forEach((id, index) => {
+        const el = document.getElementById(id);
+        if (!el || el.tagName === 'TEXTAREA') return;
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const next = document.getElementById(bookFlow[index + 1]);
+            if (next) {
+              next.focus();
+              next.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+        });
+      });
+
+      ['edit-w-body', 'edit-b-intro'].forEach(id => {
+        const ta = document.getElementById(id);
+        if (ta) {
+          ta.addEventListener('input', () => autoResizeTextarea(ta));
+        }
+      });
+
+      document.addEventListener('keydown', e => {
+        const readView = document.getElementById('view-read');
+        if (readView.classList.contains('hidden')) return;
+        if (e.key === 'ArrowRight') changePage(1);
+        if (e.key === 'ArrowLeft') changePage(-1);
+      });
+
+      const sheet = document.getElementById('reading-sheet');
+      let touchStartX = 0;
+      let touchStartY = 0;
+      sheet.addEventListener('touchstart', e => {
+        if (!e.touches || !e.touches[0]) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      sheet.addEventListener('touchend', e => {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) changePage(1);
+          else changePage(-1);
+        }
+      }, { passive: true });
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.onload = function () {
+      loadData();
+      populateDateSelects();
+      setupInteractions();
+      showShelf();
+    };
+  </script>
+</body>
+</html>
